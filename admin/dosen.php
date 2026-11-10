@@ -1,0 +1,342 @@
+<?php
+session_start();
+require_once "../config/koneksi.php";
+
+// Hanya admin yang boleh mengakses
+if (!isset($_SESSION['id_user']) || $_SESSION['role'] != 'admin') {
+    header("Location: ../auth/login.php");
+    exit;
+}
+
+// Mengambil data dosen dari database
+$query = mysqli_query(
+    $koneksi,
+    "SELECT
+        dosen.id_dosen,
+        users.nama,
+        users.username,
+        dosen.kode_dosen,
+        dosen.program_studi
+     FROM dosen
+     INNER JOIN users
+        ON dosen.id_user = users.id_user
+     ORDER BY users.nama ASC"
+);
+?>
+
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Data Dosen</title>
+
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: Arial, sans-serif;
+            background: #cbb9c9;
+            color: #59485e;
+            min-height: 100vh;
+            padding: 30px;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: auto;
+            background: #f8f0e8;
+            min-height: 650px;
+            border-radius: 22px;
+            padding: 35px;
+            box-shadow: 0 12px 35px rgba(75, 48, 75, 0.12);
+        }
+
+        .header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 15px;
+            flex-wrap: wrap;
+            margin-bottom: 25px;
+        }
+
+        .header h1 {
+            font-size: 25px;
+            color: #59445f;
+            margin-bottom: 8px;
+        }
+
+        .header p {
+            color: #928394;
+            font-size: 13px;
+        }
+
+        .button {
+            display: inline-block;
+            text-decoration: none;
+            padding: 12px 18px;
+            border-radius: 11px;
+            font-size: 13px;
+            font-weight: bold;
+            transition: 0.2s;
+        }
+
+        .btn-tambah {
+            background: #806786;
+            color: white;
+        }
+
+        .btn-tambah:hover {
+            background: #694f70;
+        }
+
+        .btn-kembali {
+            background: #e9dddc;
+            color: #65536b;
+        }
+
+        .btn-kembali:hover {
+            background: #ddcecf;
+        }
+
+        .toolbar {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 12px;
+            margin-bottom: 18px;
+            flex-wrap: wrap;
+        }
+
+        .toolbar h2 {
+            font-size: 18px;
+        }
+
+        .table-container {
+            width: 100%;
+            overflow-x: auto;
+            background: #fffaf5;
+            border-radius: 16px;
+            padding: 12px;
+        }
+
+        table {
+            width: 100%;
+            min-width: 650px;
+            border-collapse: collapse;
+            font-size: 13px;
+        }
+
+        th {
+            background: #e9dddc;
+            color: #65536b;
+            padding: 15px 12px;
+            text-align: left;
+        }
+
+        td {
+            padding: 14px 12px;
+            border-bottom: 1px solid #eee4eb;
+            color: #6e6172;
+        }
+
+        tr:last-child td {
+            border-bottom: none;
+        }
+
+        .aksi {
+            display: flex;
+            gap: 8px;
+            align-items: center;
+        }
+
+        .aksi form {
+            margin: 0;
+        }
+
+        .btn-edit,
+        .btn-hapus {
+            padding: 8px 13px;
+            border: none;
+            border-radius: 8px;
+            text-decoration: none;
+            font-size: 12px;
+            cursor: pointer;
+            display: inline-block;
+        }
+
+        .btn-edit {
+            background: #806786;
+            color: white;
+        }
+
+        .btn-edit:hover {
+            background: #694f70;
+        }
+
+        .btn-hapus {
+            background: #efd9df;
+            color: #a34f67;
+        }
+
+        .btn-hapus:hover {
+            background: #e8c6d0;
+        }
+
+        .empty-message {
+            text-align: center;
+            padding: 25px;
+            color: #968899;
+        }
+
+        .footer {
+            margin-top: 30px;
+            text-align: center;
+            color: #a194a0;
+            font-size: 12px;
+        }
+
+        @media (max-width: 600px) {
+            body {
+                padding: 12px;
+            }
+
+            .container {
+                padding: 22px 15px;
+            }
+
+            .header h1 {
+                font-size: 21px;
+            }
+
+            .header {
+                align-items: flex-start;
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+<div class="container">
+
+    <header class="header">
+        <div>
+            <h1>Data Dosen</h1>
+            <p>Pengelolaan data dosen PTIK C.</p>
+        </div>
+
+        <a href="dosen_tambah.php" class="button btn-tambah">
+            + Tambah Dosen
+        </a>
+    </header>
+
+    <div class="toolbar">
+        <h2>Daftar Dosen</h2>
+
+        <a href="dashboard.php" class="button btn-kembali">
+            ← Kembali ke Dashboard
+        </a>
+    </div>
+
+    <div class="table-container">
+
+        <table>
+            <thead>
+                <tr>
+                    <th>No</th>
+                    <th>Nama</th>
+                    <th>Username</th>
+                    <th>kode_dosen</th>
+                    <th>Program Studi</th>
+                    <th>Aksi</th>
+                </tr>
+            </thead>
+
+            <tbody>
+
+                <?php
+                $no = 1;
+
+                while ($data = mysqli_fetch_assoc($query)):
+                ?>
+
+                <tr>
+                    <td><?= $no++; ?></td>
+
+                    <td>
+                        <?= htmlspecialchars($data['nama']); ?>
+                    </td>
+
+                    <td>
+                        <?= htmlspecialchars($data['username']); ?>
+                    </td>
+
+                    <td>
+                        <?= htmlspecialchars($data['kode_dosen']); ?>
+                    </td>
+
+                    <td>
+                        <?= htmlspecialchars($data['program_studi']); ?>
+                    </td>
+
+                    <td>
+                        <div class="aksi">
+
+                            <a
+                                class="btn-edit"
+                                href="dosen_edit.php?id=<?= $data['id_dosen']; ?>"
+                            >
+                                Edit
+                            </a>
+
+                            <form
+                                method="POST"
+                                action="dosen_hapus.php"
+                                onsubmit="return confirm('Yakin ingin menghapus dosen ini?');"
+                            >
+
+                                <input
+                                    type="hidden"
+                                    name="id_dosen"
+                                    value="<?= $data['id_dosen']; ?>"
+                                >
+
+                                <button type="submit" class="btn-hapus">
+                                    Hapus
+                                </button>
+
+                            </form>
+
+                        </div>
+                    </td>
+                </tr>
+
+                <?php endwhile; ?>
+
+                <?php if (mysqli_num_rows($query) == 0): ?>
+                    <tr>
+                        <td colspan="6" class="empty-message">
+                            Belum ada data dosen.
+                        </td>
+                    </tr>
+                <?php endif; ?>
+
+            </tbody>
+        </table>
+
+    </div>
+
+    <div class="footer">
+        Sistem Presensi Online PTIK C &copy; 2026
+    </div>
+
+</div>
+
+</body>
+</html>

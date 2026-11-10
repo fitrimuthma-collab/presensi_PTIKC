@@ -1,0 +1,10 @@
+# Foto bukti presensi
+/uploads/bukti_presensi/*
+
+# Backup database
+*.sql
+
+# File pengujian sementara
+tes_koneksi.php
+mahasiswa/tes_session.php
+config/buat_hash.php
